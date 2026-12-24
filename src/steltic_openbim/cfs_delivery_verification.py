@@ -184,9 +184,12 @@ def read_ifc(path, part_key=False):
     storeys = [(s.Name, float(s.Elevation or 0.0) * to_in) for s in f.by_type('IfcBuildingStorey')]
     grids = {}
     for g in f.by_type('IfcGrid'):
+        at = placement(g)
         for fam in ('UAxes', 'VAxes'):
             for a in getattr(g, fam) or []:
-                grids[a.AxisTag] = [[c * to_in for c in p.Coordinates] for p in a.AxisCurve.Points]
+                pts = [[float(c) for c in p.Coordinates] for p in a.AxisCurve.Points]
+                # an axis curve lies in the plane of its grid (IFC rule: two coordinates); anything else is no valid axis
+                grids[a.AxisTag] = [[v * to_in for v in placed(p, *at)] for p in pts] if all(len(p) == 2 for p in pts) else None
     return dict(products=products, storeys=storeys, grids=grids, schema=f.schema)
 
 
@@ -208,11 +211,35 @@ def cross(a, b):
 # the checks
 # ------------------------------------------------------------------------------------------
 
+def placed(p, loc, ax, rd):
+    """A point of the x-y plane of an IFC placement in model coordinates."""
+    x = unit(rd or (1.0, 0.0, 0.0)); y = cross(unit(ax or (0.0, 0.0, 1.0)), x)
+    return [loc[i] + p[0] * x[i] + p[1] * y[i] for i in range(3)]
+
+
+def zee_width(profile):
+    """Overall width of a zee along its flanges, from the declared flange, lip, lip angle and lip position.
+
+    ``lip_angle_deg`` runs from the flange, on the web side, to the lip: up to 90 the lip stays within the flange width and
+    the zee is 2 b - t wide; above 90 it slopes away from the web and reaches beyond the flange.  Written out here on its
+    own, not taken from the exporter, so that the check stays independent of the code that draws the section."""
+    d = profile['dimensions']
+    t = d['t']
+    tip = d['b'] - t / 2.0                                  # end of the flange, measured from the middle of the web
+    reach = [tip]
+    if d.get('lip'):
+        a = math.radians(profile.get('lip_angle_deg', 90.0))
+        root = tip - (t / 2.0 if profile.get('lip_inside') else 0.0)
+        half = t / 2.0 * math.sin(a)
+        reach += [root + half, root - d['lip'] * math.cos(a) + half]
+    return 2.0 * max(reach)
+
+
 def section_envelope(profile, profiles):
     """(overall width along local_y, depth) of a zee or of a built-up pack of channels, from the declared dimensions and placements."""
     d = profile.get('dimensions') or {}
     if profile['family'] == 'z':
-        return 2.0 * d['b'] - d['t'], d['d']
+        return zee_width(profile), d['d']
     lo, hi, depth = [], [], 0.0
     for comp in profile['components']:
         q = profiles[comp['profile_id']]['dimensions']
@@ -539,7 +566,7 @@ def verify(directory, job_root, *, report_name='report.html'):
         c.expect(lv['name'] in got and abs(got[lv['name']] - lv['elevation_in']) <= 1e-3, 'IFC storey %s elevation differs from the design level' % lv['name'])
     for g in package['reference_system'].get('grids', []):
         pts = ifc['grids'].get(g['label'])
-        c.expect(pts is not None and all(math.dist(a, b) <= 1e-3 for a, b in zip(pts, g['points_in'])), 'IFC grid %s differs from wall line %s' % (g['label'], g['id']))
+        c.expect(pts is not None and len(pts) == len(g['points_in']) and all(math.dist(a, b) <= 1e-3 for a, b in zip(pts, g['points_in'])), 'IFC grid %s differs from wall line %s' % (g['label'], g['id']))
     for o in ph.get('openings', []):
         hits = [p for p in by_sid.get(o['id'], []) if p['cls'] == 'IfcAnnotation']
         c.expect(len(hits) == 1, 'opening %s is not in the IFC' % o['id'])

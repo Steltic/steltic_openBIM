@@ -14,7 +14,17 @@ python -m steltic_openbim.cfs_delivery --job-root JOB --output DELIVERY
 
 ## What is drawn
 
-Wall-path buildings: general notes and design basis, a framing plan for every level (wall lines, braced or sheathed segments, joist zones, posts and beams), an elevation of every wall line and post line, wall, tie-down, anchorage, stud, collector, diaphragm, framing and connection schedules, and a detail sheet for every assembly template. Portal-path buildings: base and bracing plan, roof framing plan, one elevation per frame type, side-wall and interior-line elevations, member, connection, anchorage, secondary and bracing schedules, and the typical details. Frame types include built-up channel portals, open canopies on box columns, existing shells shown as context, and cold-formed steel special bolted moment frames with hollow columns, bolted joints and beam splices.
+Every set starts with the general notes, the design basis and the drawing list with whole titles (G-001, continued on G-001b when the list is long), and with a sheet for the scope, coverage and work by others as the package states them (G-002). A statement that the package does not make is not made on the drawings; a value that is missing is printed as "not given in the package" and listed in `cfs_drawing_model.json`.
+
+Wall-path buildings: a foundation plan with the lowest storey of every wall line and the level it stands on, a framing plan for every framed area of a level (wall lines, braced or sheathed segments, joist zones, posts and beams), an elevation of every wall line and post line, building sections, wall, tie-down, anchorage, stud, collector, diaphragm, framing and connection schedules, and the details. Portal-path buildings: base and bracing plan, roof framing plan, one elevation per frame type, side-wall, end-wall and interior-line elevations with openings and framing by others, member, connection, anchorage, secondary and bracing schedules, and the details. Frames belong to one type only when their members, bases, joints and materials are the same. Lines, laps and counts are taken from the located members. A lap that the package states and the members do not have stops the drawing set.
+
+A typical detail has one sheet for each design that is found at its places, up to a limit, and the connection design schedule lists every design with its places and parts. The outline of a part is its true outline from the model. The drawing list, the schedules and the details name the sheet where a referenced item is.
+
+A member mark (S1, J2) stands for one kind, role, section and material of member and is explained in the member schedule. When a design record or a grid line of the package has the same name, all marks with that prefix get another one (MJ1, MJ2); the names of the package are never changed.
+
+Every member, opening and design record of the package must be on a sheet; the drawing set stops with the name of the first one that is not. A record table without a layout of its own is printed as a plain table; load combinations and worked calculations stay in the design report. Two runs with the same package write the same PDF.
+
+Frame types include built-up channel portals, open canopies on box columns, existing shells shown as context, and cold-formed steel special bolted moment frames with hollow columns, bolted joints and beam splices.
 
 ## The ten checks
 
@@ -31,7 +41,7 @@ Wall-path buildings: general notes and design basis, a framing plan for every le
 | `ifc_design_records_match_report` | Demand/capacity ratio and capacity of the records embedded in IFC products against the report rows | A record in the IFC that the report does not print |
 | `drawings_match_ifc` | Counts printed on the drawings (member schedule, elevations, braced-bay types, detail occurrences) against the products counted in the IFC | A schedule that says 58 columns over a model with 57 |
 
-Printed values must be identical strings at the printed resolution; read-back geometry is held to 0.02 in. The certificate states its scope: agreement of the delivered drawings, IFC and report with one another and with the calculation records. It is not a structural design check.
+Printed values must be identical strings at the printed resolution; read-back geometry is held to 0.02 in. The width of a zee is measured with the lip shape that its profile declares (`lip_inside`, `lip_angle_deg`). Grid axes are read as two-dimensional curves on the placement of their grid, as the IFC schema asks; an axis with three coordinates, of no length or at another place fails. The certificate states its scope: agreement of the delivered drawings, IFC and report with one another and with the calculation records. It is not a structural design check.
 
 ## Composite projects
 

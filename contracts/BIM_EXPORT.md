@@ -166,6 +166,9 @@ Supported profile families/dimensions:
 
 - `i`: `d,bf,tf,tw`; `rhs`: `h,b,t`; `chs`: `d,t`.
 - `channel` and `z`: `d,b,lip,t,r` (zero lip/radius is allowed when intended).
+  Optional on the profile: `lip_angle_deg`, the angle between flange and lip
+  (default 90), and `lip_inside: true` when the lip lies within the flange width
+  `b`; without it the lip is centred on the flange tip.
 - `angle`: `h,b,t`; `flat`: `width,thickness`.
 - `built_up`: `dimensions: {}` and `components`, each with `profile_id`, local
   two-coordinate `offset`, and `rotation_deg`; constituents must be declared,
