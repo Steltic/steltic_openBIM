@@ -41,7 +41,7 @@ TOL_GAP_IN = 0.26           # stated gaps are whole or half inches; the model mu
 
 def corners(member, profiles):
     """World corners (in the part's own system) of the bounding prism of one member."""
-    from . import cfs_native_portal as portal
+    from .cfs_native_sheet import profile_extents
     a, b = member['axis']
     ux = [b[i] - a[i] for i in range(3)]
     ln = math.sqrt(sum(v * v for v in ux)) or 1.0
@@ -52,7 +52,7 @@ def corners(member, profiles):
     d = prof.get('dimensions') or {}
     fam = prof['family']
     if fam in ('built_up', 'z', 'rhs'):
-        wy, wz = portal.profile_extents(prof, profiles)
+        wy, wz = profile_extents(prof, profiles)
         y0, y1, z0, z1 = -wy / 2.0, wy / 2.0, -wz / 2.0, wz / 2.0
     elif fam == 'channel':
         y0, y1, z0, z1 = -d.get('t', 0.0) / 2.0, d['b'] - d.get('t', 0.0) / 2.0, -d['d'] / 2.0, d['d'] / 2.0
@@ -128,7 +128,7 @@ def stamp_page(width, height, text):
 
 def cover_page(manifest, parts, gaps, packages, sheet_rows, total):
     from reportlab.pdfgen.canvas import Canvas
-    from .cfs_native_pdf import W, H, INK, GREY, LIGHT, ACCENT, BLUE, FILL, MARGIN, TITLE_H, ascii_text, feet
+    from .cfs_native_sheet import W, H, INK, GREY, LIGHT, ACCENT, BLUE, FILL, MARGIN, TITLE_H, ascii_text, feet
     buf = io.BytesIO()
     c = Canvas(buf, pagesize=(W, H), pageCompression=1, invariant=1)
     c.setTitle(ascii_text(manifest['name']) + ' - cold-formed steel structural drawings')
@@ -262,19 +262,12 @@ def merge_ifc(output, manifest, parts):
                 unit = {None: 1.0, 'MILLI': 0.001, 'CENTI': 0.01}.get(u.Prefix, 1.0)
         off = [float(v) * INCH / unit for v in p['origin_in']]
         if any(abs(v) > 1e-12 for v in off):
-            for pl in f.by_type('IfcLocalPlacement'):
+            for pl in f.by_type('IfcLocalPlacement'):                # the grid too: its axis curves are relative to its placement
                 if pl.PlacementRelTo is not None:
                     raise ValueError('part %s: relative placements are not expected in a CFS model' % p['id'])
                 rp = pl.RelativePlacement
                 loc = [float(v) + off[i] for i, v in enumerate(rp.Location.Coordinates)]
                 pl.RelativePlacement = f.create_entity('IfcAxis2Placement3D', f.create_entity('IfcCartesianPoint', loc), rp.Axis, rp.RefDirection)
-            for g in f.by_type('IfcGrid'):                           # grid axis curves are drawn in absolute coordinates
-                seen = set()
-                for fam in ('UAxes', 'VAxes', 'WAxes'):
-                    for a in getattr(g, fam) or []:
-                        for pt in a.AxisCurve.Points:
-                            if pt.id() not in seen:
-                                seen.add(pt.id()); cs = list(pt.Coordinates); pt.Coordinates = [float(v) + off[i] for i, v in enumerate(cs)]
         products = [o for o in f.by_type('IfcProduct') if not o.is_a('IfcSpatialStructureElement')]
         tag = f.create_entity('IfcPropertySet', ifcopenshell.guid.new(), None, 'Steltic_Composite', None,
                               [f.create_entity('IfcPropertySingleValue', 'CompositePart', None, f.create_entity('IfcLabel', p['id']), None),
@@ -463,7 +456,7 @@ def body_text(path):
 
 
 def _feet(v):
-    from .cfs_native_pdf import feet
+    from .cfs_native_sheet import feet
     return feet(v)
 
 

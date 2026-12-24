@@ -3,7 +3,7 @@ import hashlib
 from pathlib import Path
 
 
-VERSION = '0.8.109'
+VERSION = '0.8.110'
 
 
 def generator_identity():

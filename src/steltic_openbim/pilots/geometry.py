@@ -44,7 +44,8 @@ def strips(profile,profiles):
                 inset=t/2 if profile.get('lip_inside') else 0
                 angle=math.radians(profile.get('lip_angle_deg',90)); a=[direction*(b-t/2-inset),sign*(h/2-t/2)]
                 v=[-direction*math.cos(angle)*lip,-sign*math.sin(angle)*lip]; n=unit([-v[1],v[0]])
-                result.append([add(a,mul(n,-t/2)),add(a,mul(n,t/2)),add(add(a,v),mul(n,t/2)),add(add(a,v),mul(n,-t/2))])
+                corners=[add(a,mul(n,-t/2)),add(a,mul(n,t/2)),add(add(a,v),mul(n,t/2)),add(add(a,v),mul(n,-t/2))]
+                result.append(corners[::-1])  # anticlockwise like every other strip, so the faces of the solid point outwards
         return result
     if family=='built_up':
         out=[]

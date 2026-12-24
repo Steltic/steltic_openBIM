@@ -81,6 +81,14 @@ def schema_errors(path):
     return [dict(message=r.get('message',''),attribute=r.get('attribute','')) for r in logger.statements if r.get('level')=='error']
 
 
+def grid_height(rows):
+    """The one height (in.) of all points of a grid. A grid is flat in the IFC, so axes at several heights cannot be written."""
+    heights=sorted({round(float(p[2]),6) if len(p)>2 else 0. for row in rows for p in row['points_in']})
+    if len(heights)>1:
+        raise ValueError('The axes of the structural grid must lie at one height; the source has '+', '.join('%g'%v for v in heights)+' in.')
+    return heights[0] if heights else 0.
+
+
 def export_drawing(directory,destination):
     return _export_source(directory,destination,'steltic')
 
@@ -173,11 +181,13 @@ def _export_source(directory,destination,source):
         s.Elevation=datum_levels.get(level,min(floor) if floor else min(points,default=0))*INCH
         ifcopenshell.api.aggregate.assign_object(model,products=[s],relating_object=building);storeys[level]=s
     def grid_axis(label,points):
-        curve=model.create_entity('IfcPolyline',Points=[model.create_entity('IfcCartesianPoint',Coordinates=tuple(float(v)*INCH for v in p)) for p in points])
+        # The curve of a grid axis has two coordinates (rule WR1 of IfcGridAxis); its height is that of the grid placement.
+        curve=model.create_entity('IfcPolyline',Points=[model.create_entity('IfcCartesianPoint',Coordinates=tuple(float(v)*INCH for v in p[:2])) for p in points])
         return model.create_entity('IfcGridAxis',AxisTag=label,AxisCurve=curve,SameSense=True)
     def add_grid(rows,grid_basis):
+        height=grid_height(rows)
         grid=entity('IfcGrid','Structural reference grid','source-grid')
-        grid.ObjectPlacement=model.create_entity('IfcLocalPlacement',RelativePlacement=model.create_entity('IfcAxis2Placement3D',Location=model.create_entity('IfcCartesianPoint',Coordinates=(0.,0.,0.))))
+        grid.ObjectPlacement=model.create_entity('IfcLocalPlacement',RelativePlacement=model.create_entity('IfcAxis2Placement3D',Location=model.create_entity('IfcCartesianPoint',Coordinates=(0.,0.,height*INCH))))
         for direction in ('U','V','W'):
             axes=[grid_axis(row['label'],row['points_in']) for row in rows if row['direction']==direction]
             if axes:setattr(grid,direction+'Axes',axes)

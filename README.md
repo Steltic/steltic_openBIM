@@ -1,5 +1,7 @@
 # steltic_openBIM
 
+Version 0.8.110 completes the native cold-formed steel drawings and corrects two points in every IFC. CFS sets now have end-wall elevations, building sections, drift tables and one detail sheet per connection design, print the declared spacings, and stop with a named item if a member, opening or record is on no sheet. Zee sections are drawn and checked with lips sloping away from the web. In all IFC files the grid axes are two-dimensional, as the schema requires, and the faces of stiffener lips point outwards. An IFC issued earlier needs a new export before it can be certified again.
+
 Version 0.8.109 dimensions a native frame section by the levels its own members occupy. On a building with a setback or a lower part, the sections of the column lines that stop below the roof no longer carry the level intervals above them, which fell outside the printed view and failed the drawing read-back. Full-height sections and the CFS delivery are unchanged.
 
 Version 0.8.108 delivers fresh native HR jobs that use the whole physical contract. A connection is located by its joint when it carries no `point` copy, box and cylinder connection parts are measured in the IFC like mesh parts, and a brace slot whose end is written to nine decimals no longer skews the member end. An unreadable column base is reported as its own finding beside the findings of the other connections. The CFS delivery is unchanged. [HR delivery verification](docs/hr-delivery-verification.md)
